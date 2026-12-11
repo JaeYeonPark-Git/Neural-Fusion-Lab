@@ -1,197 +1,109 @@
-# 🧪 Neural Fusion Lab: Multimodal Agentic Financial System
+# Neural Fusion Lab: Financial Graph Isomorphism & Agentic Research Sandbox
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-Orchestration-blue?logo=langchain&logoColor=white)](https://www.langchain.com/)
+[![NumPy](https://img.shields.io/badge/NumPy-Vectorized%20GIN-013243?logo=numpy&logoColor=white)](https://numpy.org/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-Prototype-blue?logo=langchain&logoColor=white)](https://www.langchain.com/)
 [![Neo4j](https://img.shields.io/badge/Neo4j-GraphRAG-008CC1?logo=neo4j&logoColor=white)](https://neo4j.com/)
-[![Status](https://img.shields.io/badge/Status-Experimental-orange)]()
-[![License](https://img.shields.io/badge/License-MIT-green)]()
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **"Exploring the Frontier where Quantitative Finance meets Agentic AI & Multimodal Learning."**
-
-## 📖 About This Lab
-
-**Neural Fusion Lab**은 금융공학(Financial Engineering)과 최신 인공지능(Modern AI) 기술의 융합을 탐구하는 **실험적 연구 공간(Research Sandbox)**입니다.
-
-이 레포지토리는 완성된 프로덕트가 아닌, **"Evolution (진화)"**을 목표로 하는 일련의 **실험(Experiments)**들을 기록합니다. 기존의 정통적인 퀀트 모델을 베이스라인(Legacy)으로 삼아, 최신 SOTA 아키텍처와 새로운 패러다임(Multi-Agent, GraphRAG)을 적용했을 때의 효용성을 검증합니다.
+> **Experimental research sandbox combining structural Graph ML (Rooted Subgraph GIN vs. exact isomorphism for financial fraud-ring detection) with Multi-Agent & GraphRAG prototyping.**
 
 ---
 
-## 🧪 Research Tracks & Experiments
+## 1. Benchmark: Structural Graph Isomorphism for Fraud-Ring Detection
 
-현재 본 연구실에서는 아래 3가지 핵심 트랙을 중심으로 실험을 진행하고 있습니다.
+In anti-money-laundering (AML) and circular-trading detection, classical **exact subgraph isomorphism** (e.g., VF2 matching a fixed 3-cycle `A -> B -> C -> A`) is exact when the motif matches verbatim, but brittle when fraudsters route funds through a shell intermediary (`A -> B -> C -> M -> A`) or split trades into reciprocal pairs (`A <-> B <-> C`).
 
-### Track 1. 🧬 Evolution of Legacy Models (모델 고도화 실험)
-> **Hypothesis:** "딥러닝 기반의 생성형 모델이 전통적 통계 모델의 경직성을 극복할 수 있는가?"
+Standard 1-WL node-level GNNs also struggle to count closed cycles in full transaction graphs. In `experiments/exp_01_graph_isomorphism/`, we implement and benchmark a **4-layer Directed Rooted Ego-Subgraph GIN** (tagging candidate root nodes inside their 2-hop directed ego-neighborhood with Jumping Knowledge readout):
+- **Zero-leakage training**: The linear readout probe is fit **strictly on clean 3-cycles vs. baseline accounts** (224.9 ms fit time) and evaluated **zero-shot** on unseen graphs containing **Shell-4** and **Wash-Trade** obfuscated rings.
+- **Zero-dependency reproducibility**: Runs end-to-end with `numpy` + `matplotlib` (with optional `networkx` VF2 and `torch` `nn.Module` support).
 
-* **Legacy (Baseline):** 기존의 `ARIMA`, `LSTM`, `PPO` 기반의 단일 모델 접근법.
-* **Evolution (Experimental):**
-    * **TimeSeries Foundation Models:** Chronos, TimeGPT 등을 활용한 제로샷 예측 성능 검증 실험.
-    * **Deep Hedging:** 고전적 델타 헷징을 넘어선 강화학습(RL) 기반의 비선형 헷징 전략 연구.
-    * **Neural SDEs:** 데이터를 통해 확률 미분방정식(SDE)을 직접 학습하는 생성형 시계열 모델링 실험.
+### Measured Results (`N = 100`, 30 unseen graphs per motif)
 
-### Track 2. 🤖 Agentic Workflow (에이전트 오케스트레이션 실험)
-> **Hypothesis:** "단일 LLM을 넘어선 전문 에이전트 협업 체계가 금융 분석의 신뢰도를 높일 수 있는가?"
+| Motif Variant | Exact 3-Cycle Recall | Rooted GIN ROC-AUC | GIN Recall @10% FPR | GIN Recall @5% FPR |
+| :--- | :---: | :---: | :---: | :---: |
+| **Clean 3-Cycle** (`A->B->C->A`) | **100.0%** | **0.998** | **100.0%** | **100.0%** |
+| **Shell-4 Cycle** (`A->B->C->M->A`) | 13.3% | **0.996** | **100.0%** | **100.0%** |
+| **Wash-Trade Ring** (`A<->B<->C`) | 4.4% | **0.999** | **100.0%** | **100.0%** |
 
-* **Legacy (Baseline):** 사람이 직접 피처를 가공하고 모델을 트리거하는 수동 프로세스.
-* **Evolution (Experimental):**
-    * **Multi-Agent Systems:** LangGraph를 활용해 데이터 수집, 차트 분석, 리스크 관리를 분담하는 에이전트 협업 시스템 구축 및 상태 관리(State Management) 실험.
-    * **Auto-Quant:** 투자 가설 설정부터 백테스팅 코드 작성까지 스스로 수행하는 **자율형 퀀트(Autonomous Quant)** 에이전트 프로토타이핑.
+### Runtime Scaling (20 unseen graphs per size)
 
-### Track 3. 🧠 Knowledge-Driven AI (지식 기반 추론 실험)
-> **Hypothesis:** "단순 검색(Search)을 넘어선 구조적 추론(Reasoning)이 리스크 탐지에 유효한가?"
+| Network Size (`N`) | Exact 3-Cycle (ms) | Rooted Subgraph GIN (ms) |
+| ---: | ---: | ---: |
+| 20 | 0.05 +/- 0.00 | 1.28 +/- 0.04 |
+| 50 | 0.11 +/- 0.01 | 3.19 +/- 0.05 |
+| 100 | 0.22 +/- 0.01 | 6.42 +/- 0.15 |
+| 200 | 0.45 +/- 0.02 | 12.97 +/- 0.28 |
+| 500 | 1.19 +/- 0.03 | 32.94 +/- 0.52 |
 
-* **Legacy (Baseline):** 단순 텍스트 유사도 기반의 검색(Simple RAG)이나 키워드 매칭.
-* **Evolution (Experimental):**
-    * **GraphRAG:** 기업 지배구조, 공급망 등 복잡한 관계를 **지식 그래프(Knowledge Graph)**로 시각화하고 2차 파급 효과를 추론하는 실험.
-    * **Multimodal Analysis:** 재무제표(텍스트)와 차트(이미지)를 동시에 이해하는 VLM(Vision-Language Model) 기반 분석 실험.
+![Graph Isomorphism Benchmark](assets/graph_isomorphism_benchmark.png)
 
----
-
-## 🔬 Deep Dive: Active Experiment
-**현재 중점적으로 진행 중인 개별 연구 주제입니다.**
-
-### [Exp 03] Structural Analysis of Financial Graphs
-
-**Objective:**
-단순한 노드 연결 분석을 넘어, **그래프 이론(Graph Theory)**과 **딥러닝**을 결합하여 금융 네트워크 내의 **구조적 동형성(Isomorphism)**을 판별합니다. 자금 세탁 패턴(Money Laundering Ring)이나 순환 출자(Circular Shareholding)와 같은 특이 구조를 탐지하는 것이 목표입니다.
-
-**Theoretical Background:**
-* **Graph Isomorphism (GI):** 두 그래프가 구조적으로 동일한지 판별하는 난제 (NP-intermediate).
-* **Subgraph Isomorphism:** 거대 그래프 내에서 특정 패턴 그래프와 동형인 부분집합을 찾는 문제 (NP-Complete).
-
-**Methodology:**
-1.  **Exact Matching (Hard Approach):**
-    * **Algorithm:** VF2 Algorithm (via NetworkX)
-    * **Description:** 엄밀한 수학적 정의(Bijective mapping)에 기반하여, 정의된 금융 사기 패턴과 정확히 일치하는 부분 그래프를 전수 조사.
-2.  **Neural Matching (Soft Approach):**
-    * **Model:** Graph Isomorphism Network (GIN)
-    * **Description:** Weisfeiler-Lehman (WL) Test 기반의 GNN을 활용하여, 노이즈가 섞인 데이터에서도 두 그래프 구조의 **유사도(Cosine Similarity)**를 산출하여 스코어링.
+![Shell-4 Fraud Ring Detection Example](assets/fraud_ring_detection.png)
 
 ---
 
-## 🏗️ Experimental Architecture
+## 2. Multi-Agent & GraphRAG Prototype Architecture (`modules/`)
 
-이 프로젝트는 단일 스크립트가 아닌, **Stateful Multi-Agent Architecture**를 실험적으로 채택하여 에이전트 간의 메시지 흐름을 제어합니다.
+Alongside the graph-isomorphism benchmark, `modules/` houses early-stage **LangGraph + VLM + Neo4j** multi-agent financial analysis prototypes (requiring external OpenAI & Neo4j credentials via `.env`):
 
-```bash
-graph TD
-    User((User)) -->|Input Ticker| Supervisor[🕵️ Supervisor Agent]
-    
-    subgraph "Experimental Agentic Workflow"
-        Supervisor -->|Route| Chart[📈 Chart Analyst\n(GPT-4o Vision)]
-        Supervisor -->|Route| Knowledge[🕸️ Knowledge Analyst\n(Neo4j GraphRAG)]
-        Supervisor -->|Route| Quant[🧮 Quant Analyst\n(Technical Indicators)]
-        
-        Chart -->|Analysis| Supervisor
-        Knowledge -->|Insight| Supervisor
-        Quant -->|Metrics| Supervisor
-    end
-    
-    Supervisor -->|Final Decision| User
+```mermaid
+flowchart LR
+    U["Ticker / Query"] --> CA["ChartAgent<br/>(yfinance + VLM chart pattern JSON)"]
+    CA --> KA["KnowledgeAgent<br/>(Neo4j GraphRAGEngine Cypher lookup)"]
+    Q["QuantAgent<br/>(volatility, 1M return, MDD)"] -. "AgentState metrics" .-> SA
+    KA --> SA["SupervisorAgent<br/>(CIO synthesis: BUY / SELL / HOLD)"]
 ```
 
-## 📂 Lab Structure (예정)
+- `modules/agents.py`: `AgentState`, `ChartAgent`, `QuantAgent`, `KnowledgeAgent`, `SupervisorAgent`.
+- `modules/multimodal.py`: `VisionAnalyst` base64 chart encoding & structured JSON technical-analysis prompt.
+- `modules/graph_rag.py`: `GraphRAGEngine` Neo4j Cypher query engine (`SUPPLIES_TO`, `COMPETES_WITH`).
+- `modules/tools.py`: `MarketDataManager` wrapping `yfinance` history, SMA-20, and RSI-14.
+- `modules/main.py`: `StateGraph` orchestration entry point.
 
-이 레포지토리는 안정적인 **핵심 모듈(Modules)**과 다양한 시도를 수행하는 **실험실(Experiments)**로 구분됩니다.
+---
 
-```bash
+## 3. Repository Structure
+
+```text
 Neural-Fusion-Lab/
-├── 📂 modules/               # [Stable] 재사용 가능한 핵심 컴포넌트
-│   ├── agents.py             # LangGraph Nodes & Supervisor Logic
-│   ├── multimodal.py         # VLM Engine (Image Encoding & Prompting)
-│   ├── graph_rag.py          # Neo4j Connector & Cypher Query Engine
-│   └── tools.py              # Market Data Fetcher (yfinance wrapper)
-│
-├── 📂 experiments/           # [Sandbox] 주제별 연구 및 실험 코드
-│   ├── 🧪 exp_01_advanced_rag/        # (Completed) Financial Text Analysis
-│   ├── 🧪 exp_02_multimodal_chart/    # (Completed) VLM based Technical Analysis
-│   ├── 🧪 exp_03_structural_analysis/ # (Active) Graph Isomorphism & GIN
-│   └── 🧪 exp_04_neural_sde/          # (Planned) SDE learning from Data
-│
-├── 📂 data/                  # Experiment Data (Generated Charts, CSVs)
-├── 📂 notebooks/             # EDA & Prototyping Jupyter Notebooks
-├── main.py                   # System Entry Point
-├── config.yaml               # Experiment Configuration
-└── requirements.txt
+├── assets/
+│   ├── graph_isomorphism_benchmark.png
+│   └── fraud_ring_detection.png
+├── experiments/
+│   └── exp_01_graph_isomorphism/
+│       ├── __init__.py
+│       ├── graph_utils.py       # Directed baseline DAG + fraud-ring injectors
+│       ├── exact_matcher.py     # Exact 3-cycle detector (NetworkX VF2 / NumPy)
+│       ├── neural_matcher.py    # 4-layer Directed Rooted GIN (+ optional PyTorch)
+│       └── benchmark.py         # Reproducible scaling, zero-shot & chart runner
+├── modules/                     # Multi-agent & GraphRAG prototype components
+│   ├── agents.py
+│   ├── graph_rag.py
+│   ├── main.py
+│   ├── multimodal.py
+│   └── tools.py
+├── config.yaml
+├── requirements.txt
+├── LICENSE
+└── README.md
 ```
 
-## 🚀 Key Features & Implementation
+---
 
-### 1. 👁️ Multimodal Technical Analysis (`modules/multimodal.py`)
-* **Dynamic Visualization:** `matplotlib`를 사용하여 실시간으로 주가 차트(SMA, Bollinger Bands 포함)를 생성.
-* **Vision AI:** 생성된 차트를 이미지로 인코딩하여 **GPT-4o(VLM)**에 주입. 단순 수치로 파악하기 힘든 시각적 패턴(Head & Shoulders, Wedge 등)을 분석.
+## 4. Quick Start
 
-### 2. 🕸️ Knowledge Graph RAG (`modules/graph_rag.py`)
-* **Neo4j Integration:** 기업 간 관계(지분 구조, 공급망, 경쟁사)를 저장한 그래프 데이터베이스와 연동.
-* **Supply Chain Risk:** 단순 텍스트 뉴스가 아닌, 연결된 노드(Node)를 탐색하여 2차, 3차 파급 효과(Ripple Effect)를 추론.
-
-### 3. 🤖 Orchestration with LangGraph (`modules/agents.py`)
-* **State Management:** `TypedDict`를 활용하여 에이전트 간 공유 메모리(Context) 관리.
-* **Router Logic:** 작업의 종류에 따라 적합한 에이전트를 호출하고 결과를 취합하는 중앙 제어 구조.
-
-## 💻 Getting Started
-
-### Prerequisites
-* Python 3.10+
-* Neo4j Database (Local or AuraDB)
-* OpenAI API Key
-
-### Installation
-
-1.  **Clone the repository**
-    ```bash
-    git clone [https://github.com/your-username/neural-fusion-lab.git](https://github.com/your-username/neural-fusion-lab.git)
-    cd neural-fusion-lab
-    ```
-
-2.  **Install dependencies**
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-3.  **Configuration**
-    * `.env` 파일을 생성하고 API 키를 설정합니다.
-        ```ini
-        OPENAI_API_KEY=sk-proj-...
-        NEO4J_URI=bolt://localhost:7687
-        NEO4J_USER=neo4j
-        NEO4J_PASSWORD=your_password
-        ```
-    * `config.yaml`에서 모델 버전 및 파라미터를 조정할 수 있습니다.
-
-### Usage
 ```bash
+git clone https://github.com/JaeYeonPark-Git/Neural-Fusion-Lab.git
+cd Neural-Fusion-Lab
+pip install numpy matplotlib   # optional: networkx, torch
+
+# Reproduce all benchmark tables and regenerate assets/*.png
+python3 experiments/exp_01_graph_isomorphism/benchmark.py
 ```
-python main.py 실행 시 main.py에 설정된 종목(예: NVDA)에 대해 분석을 시작하며, data/ 폴더에 차트 이미지가 생성되고 터미널에 최종 분석 리포트가 출력됩니다.
-
-## 🔮 Future Research (Roadmap)
-
-이 프로젝트는 지속적으로 고도화될 예정입니다.
-
-* [x] **Phase 1 (Completed):** Multi-Agent System 구축 및 Multimodal/GraphRAG 연동.
-* [ ] **Phase 2 (In Progress):**
-    * **Fine-tuning LLaVA:** 금융 차트 특화 Vision Model 파인튜닝.
-    * **Text-to-Cypher:** 자연어 질의를 정교한 그래프 쿼리로 변환하는 모델 학습.
-* [ ] **Phase 3 (Planned):**
-    * **Deep Hedging (PPO):** 강화학습 기반의 포트폴리오 최적화 모듈 탑재.
-    * **Auto-Backtest:** 에이전트가 제안한 전략을 즉시 검증하는 백테스팅 엔진 연동.
-
-## 🛠️ Tech Stack & Tools
-
-* **Core AI:** PyTorch, Stable-Baselines3, Hugging Face Transformers
-* **LLM & Agents:** LangChain, LangGraph, LlamaIndex
-* **Database & Graph:** Neo4j, Vector DB (Chroma/FAISS)
-* **Finance:** yfinance, TA-Lib, QuantLib
 
 ---
 
-### 👨‍💻 Maintainer
+## Maintainer & License
 
-* **Jae Yeon Park**
-* M.S. in Mathematical Sciences (Financial Mathematics)
-* Focus: DRL in Finance, Time-Series Analysis, Agentic AI
-
----
-
-*Disclaimer: This repository is for research and educational purposes. Not financial advice.*
+- **Jae Yeon Park** — M.S. in Mathematical Sciences (Financial Mathematics), UNIST
+- Distributed under the [MIT License](LICENSE). *For research and educational purposes only; not financial advice.*

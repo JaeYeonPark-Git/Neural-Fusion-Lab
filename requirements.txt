@@ -1,23 +1,21 @@
-# Core AI & LangChain
+# Core Graph Isomorphism Benchmark
+numpy>=1.24.0
+matplotlib>=3.7.0
+networkx>=3.0
+
+# Optional PyTorch / Geometric backend for neural_matcher
+# torch>=2.0.0
+
+# Optional Multi-Agent & GraphRAG Prototype Modules (modules/)
 langchain>=0.1.0
 langchain-openai
 langchain-community
 langgraph
 openai
-
-# Data & Finance
 yfinance
 pandas
-numpy
-matplotlib
-seaborn
-ta-lib  # Optional: for advanced indicators
-
-# Database & Graph
 neo4j
-
-# Utils
 python-dotenv
 pyyaml
 requests
-Pillow  # For image processing
+Pillow
